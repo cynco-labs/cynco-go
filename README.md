@@ -3,7 +3,9 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/cynco-labs/cynco-go.svg)](https://pkg.go.dev/github.com/cynco-labs/cynco-go)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-The official Go SDK for the [Cynco API](https://github.com/cynco-labs/openapi).
+The official Go client for the [Cynco REST API](https://github.com/cynco-labs/openapi).
+
+This package currently provides a tested low-level client for authenticated JSON requests. Typed resource clients will be generated from the OpenAPI specification in a future release.
 
 ## Installation
 
@@ -17,26 +19,36 @@ go get github.com/cynco-labs/cynco-go
 package main
 
 import (
-    "context"
-    "fmt"
+	"context"
+	"fmt"
+	"net/http"
 
-    "github.com/cynco-labs/cynco-go"
+	cynco "github.com/cynco-labs/cynco-go"
 )
 
 func main() {
-    client := cynco.New("cy_...")
+	client := cynco.New("cak_your_api_key")
 
-    invoice, err := client.Invoices.Create(context.Background(), &cynco.InvoiceCreateParams{
-        Customer: "cus_abc123",
-        Items: []cynco.Item{
-            {Description: "Consulting", Amount: 5000},
-        },
-    })
-    if err != nil {
-        panic(err)
-    }
+	var response struct {
+		Success bool `json:"success"`
+		Data    []struct {
+			ID   string `json:"id"`
+			Name string `json:"name"`
+		} `json:"data"`
+	}
 
-    fmt.Println(invoice.ID)
+	err := client.Do(
+		context.Background(),
+		http.MethodGet,
+		"/customers?limit=20",
+		nil,
+		&response,
+	)
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.Data)
 }
 ```
 
@@ -44,18 +56,19 @@ func main() {
 
 ```go
 client := cynco.New(
-    "cy_...",                              // or use CYNCO_API_KEY env var
-    cynco.WithBaseURL("..."),              // optional
-    cynco.WithTimeout(30 * time.Second),   // optional
+	"cak_your_api_key",                    // or use CYNCO_API_KEY
+	cynco.WithBaseURL("https://app.cynco.io/api/v1"),
+	cynco.WithTimeout(30*time.Second),
 )
 ```
+
+For non-2xx responses, `Do` returns `*cynco.APIError` with status, API error code, message, details, request ID, and raw response body.
 
 ## Resources
 
 - [API Reference](https://github.com/cynco-labs/openapi)
-- [Quickstart Guide](https://github.com/cynco-labs/quickstart)
 - [TypeScript SDK](https://github.com/cynco-labs/cynco-node)
-- [Python SDK](https://github.com/cynco-labs/cynco-python)
+- [MCP Server](https://github.com/cynco-labs/cynco-mcp)
 
 ## License
 
